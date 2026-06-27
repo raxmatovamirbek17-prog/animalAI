@@ -1,0 +1,879 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AnimAI Studio — AI GIF & Sticker Generator</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --purple:#7C3AED;--purple-light:#EDE9FE;--purple-mid:#A78BFA;
+  --dark:#1a1a2e;--darker:#0f0f1a;--card:#16213e;--card2:#1a2744;
+  --accent:#6366F1;--accent2:#8B5CF6;
+  --green:#10B981;--pink:#EC4899;--orange:#F59E0B;--cyan:#06B6D4;
+  --text:#F1F5F9;--text2:#94A3B8;--border:#2d3561;--radius:12px;
+}
+html,body{height:100%;font-family:system-ui,-apple-system,sans-serif;background:var(--darker);color:var(--text)}
+
+/* ── HEADER ── */
+.header{
+  background:linear-gradient(135deg,#0f0f1a 0%,#1a1a2e 50%,#16213e 100%);
+  border-bottom:1px solid var(--border);padding:0 1.5rem;
+  position:sticky;top:0;z-index:200;
+  display:flex;align-items:center;justify-content:space-between;height:60px;
+}
+.logo{display:flex;align-items:center;gap:10px;font-size:1.1rem;font-weight:700;
+  background:linear-gradient(135deg,#A78BFA,#60A5FA,#34D399);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.logo-icon{width:34px;height:34px;background:linear-gradient(135deg,var(--purple),var(--accent));
+  border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:17px;flex-shrink:0}
+.nav-tabs{display:flex;gap:3px;background:rgba(255,255,255,0.06);padding:4px;border-radius:10px}
+.nav-tab{padding:5px 14px;border:none;background:transparent;color:var(--text2);
+  cursor:pointer;border-radius:7px;font-size:13px;transition:all .2s}
+.nav-tab.active{background:var(--accent);color:#fff}
+.ai-badge{display:inline-flex;align-items:center;gap:4px;
+  background:linear-gradient(135deg,rgba(124,58,237,.2),rgba(99,102,241,.2));
+  border:1px solid rgba(167,139,250,.3);border-radius:20px;padding:3px 10px;
+  font-size:11px;color:var(--purple-mid);font-weight:600}
+.user-avatar{width:32px;height:32px;border-radius:50%;
+  background:linear-gradient(135deg,var(--purple),var(--accent));
+  display:flex;align-items:center;justify-content:center;font-size:14px;cursor:pointer}
+
+/* ── TABS ── */
+.tab-page{display:none}
+.tab-page.active{display:block}
+
+/* ── CREATE layout ── */
+.create-layout{display:grid;grid-template-columns:1fr 370px;height:calc(100vh - 60px)}
+.left-scroll{overflow-y:auto;padding:1.25rem 1.5rem;border-right:1px solid var(--border)}
+.right-panel{background:var(--dark);display:flex;flex-direction:column;overflow:hidden}
+
+/* ── sections ── */
+.sec{margin-bottom:1.5rem}
+.sec-title{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;
+  color:var(--text2);margin-bottom:.75rem;display:flex;align-items:center;gap:8px}
+.sec-title::after{content:'';flex:1;height:1px;background:var(--border)}
+
+/* ── Upload ── */
+.upload-zone{border:2px dashed var(--border);border-radius:14px;padding:2.5rem 1.5rem;
+  text-align:center;cursor:pointer;transition:all .3s;background:rgba(99,102,241,.03);position:relative;min-height:200px;display:flex;align-items:center;justify-content:center}
+.upload-zone:hover,.upload-zone.drag{border-color:var(--accent);background:rgba(99,102,241,.08)}
+.upload-zone.filled{padding:0;border-style:solid;border-color:var(--accent);overflow:hidden}
+.upload-empty{display:flex;flex-direction:column;align-items:center}
+.upload-icon-big{font-size:2.5rem;margin-bottom:.75rem}
+.upload-title{font-size:1rem;font-weight:600;margin-bottom:.4rem}
+.upload-sub{font-size:12px;color:var(--text2);margin-bottom:1rem}
+.btn-browse{background:linear-gradient(135deg,var(--purple),var(--accent));border:none;
+  color:#fff;padding:9px 22px;border-radius:8px;cursor:pointer;font-size:13px;font-weight:500}
+.preview-img{width:100%;max-height:280px;object-fit:contain;background:#0a0a1a;display:block;padding:.75rem;border-radius:14px}
+.img-actions{position:absolute;top:8px;right:8px;display:flex;gap:5px;flex-wrap:wrap}
+
+/* badges */
+.badge{padding:3px 9px;border-radius:20px;font-size:11px;font-weight:500}
+.badge-green{background:rgba(16,185,129,.15);color:#34D399;border:1px solid rgba(16,185,129,.3)}
+.badge-purple{background:rgba(124,58,237,.15);color:var(--purple-mid);border:1px solid rgba(124,58,237,.3)}
+.badge-blue{background:rgba(96,165,250,.15);color:#60A5FA;border:1px solid rgba(96,165,250,.3)}
+.badge-orange{background:rgba(245,158,11,.15);color:#FCD34D;border:1px solid rgba(245,158,11,.3)}
+.status-row{display:flex;gap:6px;flex-wrap:wrap;margin-top:.75rem}
+
+/* ── Style grid ── */
+.styles-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:7px}
+.style-btn{background:var(--card);border:1px solid var(--border);border-radius:10px;
+  padding:9px 4px;cursor:pointer;text-align:center;transition:all .2s;color:var(--text2)}
+.style-btn:hover{border-color:var(--accent);color:var(--text);transform:translateY(-1px)}
+.style-btn.active{border-color:var(--purple-mid);background:rgba(124,58,237,.15);color:var(--purple-mid)}
+.style-icon{font-size:1.3rem;display:block;margin-bottom:3px}
+.style-name{font-size:10px;font-weight:500;line-height:1.2}
+
+/* ── Prompt ── */
+.prompt-wrap{position:relative}
+.prompt-input{width:100%;background:rgba(255,255,255,.05);border:1px solid var(--border);
+  border-radius:9px;padding:9px 12px;color:var(--text);font-size:13px;
+  outline:none;resize:none;font-family:inherit}
+.prompt-input:focus{border-color:var(--accent)}
+.prompt-enhance{position:absolute;right:8px;bottom:8px;background:var(--accent);border:none;
+  color:#fff;padding:4px 10px;border-radius:6px;font-size:11px;cursor:pointer;font-weight:500}
+
+/* ── Tools ── */
+.tools-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.tool-btn{background:var(--card);border:1px solid var(--border);border-radius:8px;
+  padding:8px 4px;cursor:pointer;text-align:center;color:var(--text2);transition:all .2s;font-size:10px}
+.tool-btn:hover{border-color:var(--cyan);color:var(--cyan);transform:translateY(-1px)}
+.tool-btn.active-tool{border-color:var(--cyan);color:var(--cyan);background:rgba(6,182,212,.08)}
+.tool-icon{font-size:1.2rem;display:block;margin-bottom:3px}
+
+/* ── Export ── */
+.export-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.export-card{background:var(--card);border:1px solid var(--border);border-radius:10px;
+  padding:10px 8px;cursor:pointer;text-align:center;transition:all .2s;color:var(--text)}
+.export-card:hover{transform:translateY(-2px);box-shadow:0 4px 20px rgba(0,0,0,.3)}
+.export-card.gif{border-color:var(--orange);background:rgba(245,158,11,.06)}
+.export-card.webp{border-color:var(--green);background:rgba(16,185,129,.06)}
+.export-card.tg{border-color:var(--cyan);background:rgba(6,182,212,.06)}
+.export-card.wa{border-color:#25D366;background:rgba(37,211,102,.06)}
+.export-card.dc{border-color:var(--purple-mid);background:rgba(167,139,250,.06)}
+.export-card.mp4{border-color:var(--pink);background:rgba(236,72,153,.06)}
+.export-fmt{font-size:11px;font-weight:700;margin-bottom:2px}
+.export-lbl{font-size:10px;color:var(--text2)}
+.export-sz{font-size:9px;color:var(--text2);margin-top:2px}
+
+/* ── RIGHT PANEL ── */
+.rp-header{padding:.875rem 1.25rem;border-bottom:1px solid var(--border);
+  display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+.rp-title{font-size:14px;font-weight:600}
+.size-btns{display:flex;gap:3px}
+.sz-btn{padding:4px 10px;border:1px solid var(--border);background:transparent;
+  color:var(--text2);border-radius:6px;font-size:11px;cursor:pointer;transition:all .2s}
+.sz-btn.active{background:var(--accent);border-color:var(--accent);color:#fff}
+
+.preview-area{flex:1;display:flex;flex-direction:column;align-items:center;
+  justify-content:center;padding:1.5rem;overflow:hidden;position:relative}
+.preview-placeholder{text-align:center;color:var(--text2)}
+.prev-canvas-wrap{display:none;flex-direction:column;align-items:center;width:100%}
+.prev-canvas-wrap.visible{display:flex}
+.anim-frame{width:220px;height:220px;border-radius:14px;object-fit:contain;
+  background:#0a0a1a;display:block;border:1px solid var(--border)}
+.preview-meta{margin-top:.875rem;display:flex;align-items:center;gap:12px}
+.play-btn{background:var(--accent);border:none;color:#fff;
+  padding:5px 14px;border-radius:7px;cursor:pointer;font-size:12px;transition:all .2s}
+.play-btn:hover{background:var(--accent2)}
+.meta-text{font-size:12px;color:var(--text2)}
+
+/* download row */
+.dl-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:1rem;width:100%}
+.dl-btn{background:var(--card);border:1px solid var(--border);border-radius:8px;
+  padding:8px;cursor:pointer;text-align:center;font-size:11px;color:var(--text);
+  transition:all .2s;display:flex;align-items:center;justify-content:center;gap:5px}
+.dl-btn:hover{border-color:var(--accent);color:var(--accent)}
+
+/* ── CONTROLS ── */
+.controls{padding:1rem 1.25rem;border-top:1px solid var(--border);flex-shrink:0}
+.ctrl-row{display:flex;align-items:center;gap:8px;margin-bottom:.6rem}
+.ctrl-label{font-size:12px;color:var(--text2);flex-shrink:0;min-width:52px}
+.ctrl-val{font-size:12px;min-width:36px;text-align:right}
+.q-btns{display:flex;gap:3px}
+.q-btn{padding:4px 10px;border:1px solid var(--border);background:transparent;
+  color:var(--text2);border-radius:6px;font-size:11px;cursor:pointer;transition:all .2s}
+.q-btn.active{background:var(--accent);border-color:var(--accent);color:#fff}
+input[type=range]{-webkit-appearance:none;height:4px;background:var(--border);
+  border-radius:2px;outline:none;flex:1;cursor:pointer}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:15px;height:15px;
+  border-radius:50%;background:var(--accent);cursor:pointer}
+
+.gen-btn{width:100%;background:linear-gradient(135deg,var(--purple),var(--accent),var(--cyan));
+  border:none;color:#fff;padding:13px;border-radius:11px;font-size:14px;font-weight:700;
+  cursor:pointer;transition:all .3s;position:relative;overflow:hidden;margin-top:.25rem}
+.gen-btn:hover{transform:translateY(-1px);box-shadow:0 8px 28px rgba(99,102,241,.4)}
+.gen-btn:disabled{opacity:.6;cursor:not-allowed;transform:none}
+.shimmer{position:absolute;top:0;left:-100%;width:100%;height:100%;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.18),transparent);
+  animation:shimmer 2.2s infinite}
+@keyframes shimmer{to{left:100%}}
+
+.prog-bar{height:4px;background:var(--border);border-radius:2px;margin-top:.75rem;overflow:hidden}
+.prog-fill{height:100%;background:linear-gradient(90deg,var(--purple),var(--cyan));
+  border-radius:2px;width:0;transition:width .35s}
+.gen-footer{display:flex;justify-content:space-between;align-items:center;margin-top:.5rem}
+.gen-status{font-size:12px;color:var(--text2)}
+.settings-toggle{font-size:11px;color:var(--text2);background:none;border:none;cursor:pointer;padding:2px 6px}
+.settings-toggle:hover{color:var(--text)}
+
+/* ── SETTINGS ── */
+.settings-panel{background:rgba(255,255,255,.03);border:1px solid var(--border);
+  border-radius:10px;padding:1rem;margin-top:.75rem;display:none}
+.settings-panel.open{display:block}
+.setting-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:.75rem;font-size:13px}
+.setting-row:last-child{margin-bottom:0}
+.setting-lbl{color:var(--text2)}
+.toggle-sw{width:36px;height:20px;background:var(--border);border-radius:10px;
+  cursor:pointer;position:relative;transition:background .2s;flex-shrink:0}
+.toggle-sw.on{background:var(--accent)}
+.toggle-sw::after{content:'';position:absolute;width:16px;height:16px;background:#fff;
+  border-radius:50%;top:2px;left:2px;transition:left .2s}
+.toggle-sw.on::after{left:18px}
+.mini-range{width:100px}
+
+/* ── ANIMATIONS ── */
+.anim-bounce{animation:aBounce .6s ease-in-out infinite alternate}
+.anim-float{animation:aFloat 2s ease-in-out infinite}
+.anim-pulse{animation:aPulse 1s ease-in-out infinite}
+.anim-spin{animation:aSpin 2s linear infinite}
+.anim-shake{animation:aShake .5s ease-in-out infinite}
+.anim-zoom{animation:aZoom 1.5s ease-in-out infinite}
+.anim-swing{animation:aSwing 1s ease-in-out infinite}
+.anim-wave{animation:aWave 1s ease-in-out infinite}
+.anim-rubber{animation:aRubber .8s ease-in-out infinite}
+.anim-flip{animation:aFlip 1.2s ease-in-out infinite}
+@keyframes aBounce{from{transform:translateY(0)}to{transform:translateY(-22px)}}
+@keyframes aFloat{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-16px) rotate(2deg)}}
+@keyframes aPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.12)}}
+@keyframes aSpin{from{transform:rotate(0)}to{transform:rotate(360deg)}}
+@keyframes aShake{0%,100%{transform:translateX(0)}25%{transform:translateX(-9px) rotate(-4deg)}75%{transform:translateX(9px) rotate(4deg)}}
+@keyframes aZoom{0%,100%{transform:scale(1)}50%{transform:scale(1.22)}}
+@keyframes aSwing{0%,100%{transform:rotate(-16deg) translateY(0)}50%{transform:rotate(16deg) translateY(-5px)}}
+@keyframes aWave{0%,100%{transform:skewX(0)}50%{transform:skewX(-9deg)}}
+@keyframes aRubber{0%,100%{transform:scale(1,1)}30%{transform:scale(1.25,.75)}50%{transform:scale(.75,1.25)}70%{transform:scale(1.15,.85)}}
+@keyframes aFlip{0%,100%{transform:perspective(400px) rotateY(0)}50%{transform:perspective(400px) rotateY(180deg)}}
+
+/* ── HISTORY / FAVORITES ── */
+.page-wrap{padding:1.5rem;overflow-y:auto;height:calc(100vh - 60px)}
+.page-header{font-size:1.1rem;font-weight:700;margin-bottom:1.25rem}
+.hist-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:1rem}
+.hist-card{background:var(--card);border:1px solid var(--border);border-radius:12px;
+  overflow:hidden;cursor:pointer;transition:all .2s}
+.hist-card:hover{border-color:var(--accent);transform:translateY(-2px)}
+.hist-thumb{width:100%;height:120px;object-fit:contain;background:#0a0a1a;display:block;padding:.5rem}
+.hist-info{padding:.625rem .75rem}
+.hist-name{font-size:12px;font-weight:500;margin-bottom:3px}
+.hist-time{font-size:10px;color:var(--text2);margin-bottom:.5rem}
+.hist-dl{width:100%;background:var(--accent);border:none;color:#fff;
+  padding:5px;border-radius:6px;font-size:11px;cursor:pointer}
+.empty-state{text-align:center;color:var(--text2);padding:5rem 2rem}
+.empty-icon{font-size:3rem;margin-bottom:1rem;display:block}
+
+/* ── ADMIN ── */
+.admin-stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:1rem;margin-bottom:1.5rem}
+.stat-card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:1.125rem}
+.stat-lbl{font-size:11px;color:var(--text2);margin-bottom:.375rem}
+.stat-val{font-size:2rem;font-weight:700}
+.admin-card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:1.25rem;margin-bottom:1rem}
+.admin-card-title{font-size:14px;font-weight:600;margin-bottom:1rem}
+.admin-row{display:flex;justify-content:space-between;align-items:center;
+  font-size:13px;margin-bottom:.875rem}
+.admin-row:last-child{margin-bottom:0}
+.admin-lbl{color:var(--text2)}
+select.mini-select{background:rgba(255,255,255,.07);border:1px solid var(--border);
+  border-radius:7px;padding:5px 10px;color:var(--text);font-size:12px;outline:none;cursor:pointer}
+.moderation-row{display:flex;align-items:center;justify-content:space-between;
+  padding:.75rem 0;border-bottom:1px solid var(--border);font-size:12px}
+.moderation-row:last-child{border-bottom:none}
+
+/* ── TOAST ── */
+.toast{position:fixed;bottom:28px;left:50%;transform:translateX(-50%) translateY(20px);
+  background:var(--accent);color:#fff;padding:11px 22px;border-radius:10px;
+  font-size:13px;font-weight:500;z-index:9999;opacity:0;transition:all .3s;pointer-events:none;white-space:nowrap}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* ── RESPONSIVE ── */
+@media(max-width:768px){
+  .create-layout{grid-template-columns:1fr;grid-template-rows:auto auto}
+  .right-panel{height:420px}
+  .styles-grid{grid-template-columns:repeat(4,1fr)}
+  .nav-tabs{display:none}
+}
+</style>
+</head>
+<body>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<!-- HEADER -->
+<header class="header">
+  <div class="logo">
+    <div class="logo-icon">✨</div>
+    AnimAI Studio
+  </div>
+  <nav class="nav-tabs">
+    <button class="nav-tab active" onclick="switchTab('create',this)">Create</button>
+    <button class="nav-tab" onclick="switchTab('history',this)">History</button>
+    <button class="nav-tab" onclick="switchTab('favorites',this)">Favorites</button>
+    <button class="nav-tab" onclick="switchTab('admin',this)">Admin</button>
+  </nav>
+  <div style="display:flex;align-items:center;gap:10px">
+    <div class="ai-badge">⚡ AI Powered</div>
+    <div class="user-avatar">👤</div>
+  </div>
+</header>
+
+<!-- ════════════════ TAB: CREATE ════════════════ -->
+<div id="tab-create" class="tab-page active">
+  <div class="create-layout">
+
+    <!-- LEFT -->
+    <div class="left-scroll">
+
+      <!-- Upload -->
+      <div class="sec">
+        <div class="sec-title">📁 Rasm yuklash</div>
+        <div class="upload-zone" id="dropZone"
+             onclick="document.getElementById('fileInput').click()"
+             ondragover="onDragOver(event)" ondragleave="onDragLeave(event)" ondrop="onDrop(event)">
+          <div class="upload-empty" id="uploadEmpty">
+            <span class="upload-icon-big">🖼️</span>
+            <div class="upload-title">Rasmni shu yerga tashlang</div>
+            <div class="upload-sub">JPG, PNG, WEBP, HEIC qo'llab-quvvatlanadi</div>
+            <button class="btn-browse" onclick="event.stopPropagation()">Faylni tanlash</button>
+          </div>
+          <div id="uploadFilled" style="display:none;width:100%">
+            <img id="previewImg" class="preview-img" alt="Yuklangan rasm">
+            <div class="img-actions">
+              <span class="badge badge-green" id="bdgUploaded">✓ Yuklandi</span>
+              <span class="badge badge-purple" id="bdgSubject" style="display:none">🤖 Ob'ekt topildi</span>
+              <span class="badge badge-blue" id="bdgBG" style="display:none">✂️ BG olib tashlandi</span>
+            </div>
+          </div>
+        </div>
+        <input type="file" id="fileInput" accept="image/*" style="display:none" onchange="onFileSelect(event)">
+        <div class="status-row" id="statusRow" style="display:none">
+          <span class="badge badge-green">✓ Yuklandi</span>
+          <span class="badge badge-purple">🤖 Yuz aniqlandi</span>
+          <span class="badge badge-blue">📐 720×720</span>
+          <span class="badge badge-orange">⚡ GPU tayyor</span>
+        </div>
+      </div>
+
+      <!-- Animation Styles -->
+      <div class="sec">
+        <div class="sec-title">🎭 Animatsiya uslubi</div>
+        <div class="styles-grid" id="stylesGrid"></div>
+      </div>
+
+      <!-- AI Prompt -->
+      <div class="sec">
+        <div class="sec-title">🤖 AI Prompt <span class="ai-badge" style="text-transform:none;letter-spacing:0">Ixtiyoriy</span></div>
+        <div class="prompt-wrap">
+          <textarea class="prompt-input" rows="2" id="promptTxt"
+            placeholder="Masalan: yumshoq to'lqinlanib, kulib tursin..."></textarea>
+          <button class="prompt-enhance" onclick="enhancePrompt()">✨ Yaxshilash</button>
+        </div>
+      </div>
+
+      <!-- Editing Tools -->
+      <div class="sec">
+        <div class="sec-title">🛠️ Tahrirlash vositalari</div>
+        <div class="tools-grid" id="toolsGrid"></div>
+      </div>
+
+      <!-- Export -->
+      <div class="sec">
+        <div class="sec-title">📤 Eksport formatlari</div>
+        <div class="export-grid" id="exportGrid"></div>
+      </div>
+
+    </div><!-- /left -->
+
+    <!-- RIGHT -->
+    <div class="right-panel">
+      <div class="rp-header">
+        <div class="rp-title">Jonli ko'rinish</div>
+        <div class="size-btns">
+          <button class="sz-btn active" onclick="setSize(this,'512')">512</button>
+          <button class="sz-btn" onclick="setSize(this,'1024')">1024</button>
+          <button class="sz-btn" onclick="setSize(this,'2048')">2K</button>
+        </div>
+      </div>
+
+      <div class="preview-area">
+        <!-- placeholder -->
+        <div class="preview-placeholder" id="prevPlaceholder">
+          <div style="font-size:3rem;margin-bottom:.875rem">🎬</div>
+          <div style="font-weight:600;margin-bottom:.375rem">Ko'rinish bu yerda</div>
+          <div style="font-size:12px">Rasm yuklab, uslub tanlang</div>
+        </div>
+
+        <!-- canvas -->
+        <div class="prev-canvas-wrap" id="prevCanvas">
+          <img class="anim-frame" id="animImg" src="" alt="Animatsiya">
+          <div class="preview-meta">
+            <button class="play-btn" id="playBtn" onclick="togglePlay()">⏸ Pauza</button>
+            <span class="meta-text" id="animLabel">Bounce</span>
+            <span class="meta-text" id="fpsLabel">24 FPS</span>
+          </div>
+          <div class="dl-grid" id="dlGrid">
+            <button class="dl-btn" onclick="dlFile('GIF')">⬇️ GIF yuklab olish</button>
+            <button class="dl-btn" onclick="dlFile('WEBP')">⬇️ WEBP Sticker</button>
+            <button class="dl-btn" onclick="dlFile('MP4')">⬇️ MP4 Video</button>
+            <button class="dl-btn" onclick="dlFile('TGS')">✈️ Telegram Sticker</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Controls -->
+      <div class="controls">
+        <div class="ctrl-row">
+          <span class="ctrl-label">Sifat:</span>
+          <div class="q-btns">
+            <button class="q-btn" onclick="setQ(this,'SD')">SD</button>
+            <button class="q-btn active" onclick="setQ(this,'HD')">HD</button>
+            <button class="q-btn" onclick="setQ(this,'4K')">4K</button>
+          </div>
+          <span class="ctrl-val" id="qInfo" style="color:var(--text2);font-size:11px;min-width:auto">1080p</span>
+        </div>
+        <div class="ctrl-row">
+          <span class="ctrl-label">FPS:</span>
+          <input type="range" min="12" max="60" value="24" step="1"
+                 oninput="onFPS(this.value)">
+          <span class="ctrl-val" id="fpsVal">24</span>
+        </div>
+
+        <button class="gen-btn" id="genBtn" onclick="startGenerate()">
+          <span class="shimmer"></span>
+          ✨ Animatsiya yaratish
+        </button>
+        <div class="prog-bar"><div class="prog-fill" id="progFill"></div></div>
+        <div class="gen-footer">
+          <span class="gen-status" id="genStatus">Tayyor</span>
+          <button class="settings-toggle" onclick="toggleSettings()">⚙️ Sozlamalar</button>
+        </div>
+
+        <div class="settings-panel" id="settingsPanel">
+          <div class="setting-row">
+            <span class="setting-lbl">Shaffof fon</span>
+            <div class="toggle-sw on" onclick="this.classList.toggle('on')"></div>
+          </div>
+          <div class="setting-row">
+            <span class="setting-lbl">Yuzni avtomatik aniqlash</span>
+            <div class="toggle-sw on" onclick="this.classList.toggle('on')"></div>
+          </div>
+          <div class="setting-row">
+            <span class="setting-lbl">Kadr interpolyatsiyasi</span>
+            <div class="toggle-sw on" onclick="this.classList.toggle('on')"></div>
+          </div>
+          <div class="setting-row">
+            <span class="setting-lbl">Tsikl (loop)</span>
+            <div class="toggle-sw on" onclick="this.classList.toggle('on')"></div>
+          </div>
+          <div class="setting-row">
+            <span class="setting-lbl">Harakat intensivligi</span>
+            <input type="range" class="mini-range" min="1" max="10" value="6" step="1"
+                   oninput="document.getElementById('intVal').textContent=this.value">
+            <span id="intVal" style="font-size:12px;min-width:14px">6</span>
+          </div>
+          <div class="setting-row">
+            <span class="setting-lbl">Davomiyligi</span>
+            <input type="range" class="mini-range" min="1" max="10" value="3" step="1"
+                   oninput="document.getElementById('durVal').textContent=this.value+'s'">
+            <span id="durVal" style="font-size:12px;min-width:24px">3s</span>
+          </div>
+          <div class="setting-row">
+            <span class="setting-lbl">AI modeli</span>
+            <select class="mini-select">
+              <option>AnimDiff v3</option>
+              <option>Stable Video XL</option>
+              <option>Emu Video</option>
+            </select>
+          </div>
+        </div>
+      </div>
+    </div><!-- /right -->
+  </div>
+</div>
+
+<!-- ════════════════ TAB: HISTORY ════════════════ -->
+<div id="tab-history" class="tab-page">
+  <div class="page-wrap">
+    <div class="page-header">🕘 Generatsiya tarixi</div>
+    <div class="hist-grid" id="histGrid"></div>
+    <div class="empty-state" id="histEmpty">
+      <span class="empty-icon">📭</span>
+      <div style="font-weight:600;margin-bottom:.5rem">Hali hech narsa yo'q</div>
+      <div style="font-size:13px">Birinchi animatsiyangizni yarating!</div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════ TAB: FAVORITES ════════════════ -->
+<div id="tab-favorites" class="tab-page">
+  <div class="page-wrap">
+    <div class="page-header">⭐ Saralangan</div>
+    <div class="hist-grid" id="favGrid"></div>
+    <div class="empty-state" id="favEmpty">
+      <span class="empty-icon">⭐</span>
+      <div style="font-weight:600;margin-bottom:.5rem">Saralanganlar yo'q</div>
+      <div style="font-size:13px">Tarixdagi generatsiyalarni yulduzcha bosib saqlang.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════ TAB: ADMIN ════════════════ -->
+<div id="tab-admin" class="tab-page">
+  <div class="page-wrap">
+    <div class="page-header">🛡️ Admin panel</div>
+
+    <div class="admin-stats">
+      <div class="stat-card">
+        <div class="stat-lbl">Jami generatsiyalar</div>
+        <div class="stat-val" id="statTotal">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-lbl">Faol foydalanuvchilar</div>
+        <div class="stat-val">1 247</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-lbl">Saqlangan xotira</div>
+        <div class="stat-val">48.3 GB</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-lbl">Navbat</div>
+        <div class="stat-val" id="statQueue">0</div>
+      </div>
+    </div>
+
+    <div class="admin-card">
+      <div class="admin-card-title">🤖 AI Model sozlamalari</div>
+      <div class="admin-row">
+        <span class="admin-lbl">Animatsiya modeli</span>
+        <select class="mini-select">
+          <option>AnimDiff v3</option><option>Stable Video XL</option><option>Emu Video</option>
+        </select>
+      </div>
+      <div class="admin-row">
+        <span class="admin-lbl">Segmentatsiya</span>
+        <select class="mini-select">
+          <option>SAM 2.0</option><option>U2Net</option><option>RemBG</option>
+        </select>
+      </div>
+      <div class="admin-row">
+        <span class="admin-lbl">Yuz aniqlash</span>
+        <select class="mini-select">
+          <option>MediaPipe</option><option>OpenCV DNN</option><option>DLIB</option>
+        </select>
+      </div>
+      <div class="admin-row">
+        <span class="admin-lbl">Upscale modeli</span>
+        <select class="mini-select">
+          <option>Real-ESRGAN x4</option><option>GFPGAN</option><option>CodeFormer</option>
+        </select>
+      </div>
+      <div class="admin-row">
+        <span class="admin-lbl">GPU tezlashtirish</span>
+        <div class="toggle-sw on" onclick="this.classList.toggle('on')"></div>
+      </div>
+      <div class="admin-row">
+        <span class="admin-lbl">Bulut saqlash</span>
+        <div class="toggle-sw on" onclick="this.classList.toggle('on')"></div>
+      </div>
+    </div>
+
+    <div class="admin-card">
+      <div class="admin-card-title">📊 So'nggi faollik</div>
+      <div class="moderation-row"><span>user_2847</span><span class="badge badge-green">GIF · 512×512</span><span style="color:var(--text2)">2 daqiqa oldin</span></div>
+      <div class="moderation-row"><span>user_1193</span><span class="badge badge-purple">WEBP Sticker</span><span style="color:var(--text2)">5 daqiqa oldin</span></div>
+      <div class="moderation-row"><span>user_5521</span><span class="badge badge-blue">MP4 · 1080p</span><span style="color:var(--text2)">11 daqiqa oldin</span></div>
+      <div class="moderation-row"><span>user_0042</span><span class="badge badge-orange">4K Upscale</span><span style="color:var(--text2)">18 daqiqa oldin</span></div>
+    </div>
+
+    <div class="admin-card">
+      <div class="admin-card-title">💾 Xotira boshqaruvi</div>
+      <div class="admin-row"><span class="admin-lbl">GIF fayllari</span><span>18.2 GB</span></div>
+      <div class="admin-row"><span class="admin-lbl">WEBP / TGS</span><span>12.7 GB</span></div>
+      <div class="admin-row"><span class="admin-lbl">MP4 videolar</span><span>15.4 GB</span></div>
+      <div class="admin-row"><span class="admin-lbl">Foydalanuvchi rasmlari</span><span>2.0 GB</span></div>
+      <div class="admin-row">
+        <span class="admin-lbl">Keshni tozalash</span>
+        <button class="play-btn" style="background:var(--pink)" onclick="toast('🗑️ Kesh tozalandi!')">Tozalash</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════ JAVASCRIPT ════════════════ -->
+<script>
+// ─── DATA ───
+const STYLES = [
+  {icon:'👁️',name:'Blink eyes',   anim:'pulse'},
+  {icon:'😊',name:'Smile',         anim:'wave'},
+  {icon:'👋',name:'Wave hand',     anim:'swing'},
+  {icon:'💃',name:'Dance',         anim:'shake'},
+  {icon:'🦋',name:'Flying',        anim:'float'},
+  {icon:'🏀',name:'Bounce',        anim:'bounce'},
+  {icon:'🌊',name:'Floating',      anim:'float'},
+  {icon:'❤️',name:'Heart',         anim:'pulse'},
+  {icon:'🔥',name:'Fire effect',   anim:'wave'},
+  {icon:'💧',name:'Water',         anim:'swing'},
+  {icon:'💨',name:'Smoke',         anim:'float'},
+  {icon:'💡',name:'Neon glow',     anim:'pulse'},
+  {icon:'🎨',name:'Cartoon',       anim:'bounce'},
+  {icon:'⛩️',name:'Anime',         anim:'shake'},
+  {icon:'👾',name:'Pixel',         anim:'spin'},
+  {icon:'🎲',name:'3D motion',     anim:'flip'},
+  {icon:'🔭',name:'Zoom',          anim:'zoom'},
+  {icon:'🔄',name:'Rotate',        anim:'spin'},
+  {icon:'🐌',name:'Slow mo',       anim:'rubber'},
+  {icon:'🔁',name:'Loop',          anim:'bounce'},
+];
+
+const TOOLS = [
+  {icon:'✂️',name:'Crop'},    {icon:'📐',name:'Resize'},  {icon:'🔄',name:'Rotate'},
+  {icon:'↔️',name:'Flip'},    {icon:'✍️',name:'Matn'},    {icon:'😀',name:'Emoji'},
+  {icon:'🏷️',name:'Sticker'},{icon:'🖼️',name:'Fon'},     {icon:'🪄',name:'BG olish'},
+  {icon:'🎨',name:'Ranglar'}, {icon:'⬆️',name:'Upscale'},{icon:'🔇',name:'Denoise'},
+  {icon:'👤',name:'Yuzlar'},  {icon:'🤖',name:'Segment'},{icon:'✨',name:'Enhance'},
+];
+
+const EXPORTS = [
+  {cls:'gif', icon:'🎞️',fmt:'GIF',  lbl:'Animated GIF',     sz:'10 MB gacha'},
+  {cls:'webp',icon:'📱',fmt:'WEBP', lbl:'Animated Sticker',  sz:'Shaffof fon'},
+  {cls:'tg',  icon:'✈️',fmt:'TGS',  lbl:'Telegram Sticker',  sz:'≤512×512, 64KB'},
+  {cls:'wa',  icon:'💬',fmt:'WA',   lbl:'WhatsApp Sticker',  sz:'≤512×512, 100KB'},
+  {cls:'dc',  icon:'🎮',fmt:'PNG',  lbl:'Discord Emoji',     sz:'≤128×128, 256KB'},
+  {cls:'mp4', icon:'🎥',fmt:'MP4',  lbl:'Video Loop',        sz:'H.264, 1080p'},
+];
+
+// ─── STATE ───
+let currentAnim   = 'bounce';
+let currentStyle  = STYLES[5];
+let hasImage      = false;
+let isPlaying     = true;
+let totalGens     = 0;
+let genTimer      = null;
+let history       = [];
+let favorites     = [];
+
+// ─── BUILD UI ───
+(function buildStyles(){
+  const g = document.getElementById('stylesGrid');
+  STYLES.forEach((s, i) => {
+    const b = document.createElement('button');
+    b.className = 'style-btn' + (i === 5 ? ' active' : '');
+    b.innerHTML = `<span class="style-icon">${s.icon}</span><span class="style-name">${s.name}</span>`;
+    b.onclick = () => {
+      document.querySelectorAll('.style-btn').forEach(x => x.classList.remove('active'));
+      b.classList.add('active');
+      currentStyle = s;
+      if (hasImage) applyAnim(s.anim, s.name);
+    };
+    g.appendChild(b);
+  });
+})();
+
+(function buildTools(){
+  const g = document.getElementById('toolsGrid');
+  TOOLS.forEach(t => {
+    const b = document.createElement('button');
+    b.className = 'tool-btn';
+    b.innerHTML = `<span class="tool-icon">${t.icon}</span>${t.name}`;
+    b.onclick = () => {
+      document.querySelectorAll('.tool-btn').forEach(x => x.classList.remove('active-tool'));
+      b.classList.add('active-tool');
+      toast(`🛠️ ${t.name} vositasi faollashtirildi`);
+    };
+    g.appendChild(b);
+  });
+})();
+
+(function buildExports(){
+  const g = document.getElementById('exportGrid');
+  EXPORTS.forEach(e => {
+    const b = document.createElement('button');
+    b.className = `export-card ${e.cls}`;
+    b.innerHTML = `<div style="font-size:1.3rem">${e.icon}</div>
+      <div class="export-fmt">${e.fmt}</div>
+      <div class="export-lbl">${e.lbl}</div>
+      <div class="export-sz">${e.sz}</div>`;
+    b.onclick = () => dlFile(e.fmt);
+    g.appendChild(b);
+  });
+})();
+
+// ─── TAB ───
+function switchTab(name, btn) {
+  document.querySelectorAll('.tab-page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  btn.classList.add('active');
+}
+
+// ─── DRAG & DROP ───
+function onDragOver(e)   { e.preventDefault(); document.getElementById('dropZone').classList.add('drag'); }
+function onDragLeave()   { document.getElementById('dropZone').classList.remove('drag'); }
+function onDrop(e)       { e.preventDefault(); document.getElementById('dropZone').classList.remove('drag'); if (e.dataTransfer.files[0]) processFile(e.dataTransfer.files[0]); }
+function onFileSelect(e) { if (e.target.files[0]) processFile(e.target.files[0]); }
+
+function processFile(file) {
+  const r = new FileReader();
+  r.onload = ev => {
+    const src = ev.target.result;
+    document.getElementById('previewImg').src = src;
+    document.getElementById('uploadEmpty').style.display = 'none';
+    document.getElementById('uploadFilled').style.display = 'block';
+    document.getElementById('dropZone').classList.add('filled');
+    document.getElementById('statusRow').style.display = 'flex';
+    // simulate AI detection delay
+    setTimeout(() => {
+      document.getElementById('bdgSubject').style.display = '';
+      document.getElementById('bdgBG').style.display     = '';
+    }, 800);
+    hasImage = true;
+    document.getElementById('animImg').src = src;
+    applyAnim(currentStyle.anim, currentStyle.name);
+    toast('✅ Rasm muvaffaqiyatli yuklandi!');
+  };
+  r.readAsDataURL(file);
+}
+
+// ─── ANIMATION ───
+function applyAnim(animClass, name) {
+  document.getElementById('prevPlaceholder').style.display = 'none';
+  document.getElementById('prevCanvas').classList.add('visible');
+  const img = document.getElementById('animImg');
+  img.className = 'anim-frame';
+  void img.offsetWidth; // reflow to restart animation
+  img.className = 'anim-frame anim-' + animClass;
+  document.getElementById('animLabel').textContent = name;
+  currentAnim = animClass;
+}
+
+function togglePlay() {
+  const img = document.getElementById('animImg');
+  const btn = document.getElementById('playBtn');
+  isPlaying = !isPlaying;
+  img.style.animationPlayState = isPlaying ? 'running' : 'paused';
+  btn.textContent = isPlaying ? '⏸ Pauza' : '▶ Ijro';
+}
+
+// ─── CONTROLS ───
+function onFPS(v) {
+  document.getElementById('fpsVal').textContent   = v;
+  document.getElementById('fpsLabel').textContent = v + ' FPS';
+}
+
+function setQ(btn, q) {
+  document.querySelectorAll('.q-btns .q-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  const map = { SD: '480p', HD: '1080p', '4K': '2160p' };
+  document.getElementById('qInfo').textContent = map[q] || '1080p';
+}
+
+function setSize(btn, sz) {
+  document.querySelectorAll('.sz-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+function toggleSettings() {
+  document.getElementById('settingsPanel').classList.toggle('open');
+}
+
+// ─── GENERATE ───
+const STEPS = [
+  '🔍 Ob\'ektni aniqlamoqda...',
+  '✂️ Fon olib tashlanmoqda...',
+  '🎞️ Kadrlar generatsiya qilinmoqda...',
+  '🤖 AI animatsiya yaratmoqda...',
+  '✨ Sifat yaxshilanmoqda...',
+  '📦 Fayl tayyorlanmoqda...',
+];
+
+function startGenerate() {
+  if (!hasImage) { toast('⚠️ Avval rasm yuklang!'); return; }
+  const btn    = document.getElementById('genBtn');
+  const fill   = document.getElementById('progFill');
+  const status = document.getElementById('genStatus');
+  btn.disabled = true;
+  fill.style.width = '0%';
+  clearInterval(genTimer);
+  let progress = 0, step = 0;
+  genTimer = setInterval(() => {
+    progress += Math.random() * 17 + 5;
+    if (progress >= 100) {
+      progress = 100;
+      clearInterval(genTimer);
+      btn.disabled = false;
+      status.textContent = '✅ Yuklab olishga tayyor!';
+      totalGens++;
+      document.getElementById('statTotal').textContent = totalGens;
+      addToHistory();
+      toast('🎉 Animatsiya tayyor!');
+    } else {
+      status.textContent = STEPS[Math.min(step++, STEPS.length - 1)];
+    }
+    fill.style.width = Math.min(progress, 100) + '%';
+  }, 420);
+}
+
+// ─── HISTORY ───
+function addToHistory() {
+  const item = {
+    src:   document.getElementById('animImg').src,
+    style: currentStyle.name,
+    icon:  currentStyle.icon,
+    time:  new Date().toLocaleTimeString('uz-UZ'),
+    fav:   false,
+  };
+  history.unshift(item);
+  renderHistory();
+}
+
+function renderHistory() {
+  const g  = document.getElementById('histGrid');
+  const em = document.getElementById('histEmpty');
+  g.innerHTML = '';
+  em.style.display = history.length ? 'none' : 'block';
+  history.forEach((h, i) => {
+    const d = document.createElement('div');
+    d.className = 'hist-card';
+    d.innerHTML = `
+      <img src="${h.src}" class="hist-thumb" alt="${h.style}">
+      <div class="hist-info">
+        <div class="hist-name">${h.icon} ${h.style}</div>
+        <div class="hist-time">${h.time}</div>
+        <div style="display:flex;gap:4px">
+          <button class="hist-dl" onclick="dlFile('GIF')" style="flex:1">⬇️ GIF</button>
+          <button class="hist-dl" onclick="toggleFav(${i})"
+            style="flex:0 0 auto;width:34px;background:${h.fav ? '#F59E0B' : 'var(--border)'}">
+            ${h.fav ? '⭐' : '☆'}
+          </button>
+        </div>
+      </div>`;
+    g.appendChild(d);
+  });
+}
+
+function toggleFav(i) {
+  history[i].fav = !history[i].fav;
+  renderHistory();
+  renderFavorites();
+  toast(history[i].fav ? '⭐ Saralanganlarga qo\'shildi' : '☆ Saralanganlardani olib tashlandi');
+}
+
+function renderFavorites() {
+  const favs = history.filter(h => h.fav);
+  const g    = document.getElementById('favGrid');
+  const em   = document.getElementById('favEmpty');
+  g.innerHTML = '';
+  em.style.display = favs.length ? 'none' : 'block';
+  favs.forEach(h => {
+    const d = document.createElement('div');
+    d.className = 'hist-card';
+    d.innerHTML = `
+      <img src="${h.src}" class="hist-thumb" alt="${h.style}">
+      <div class="hist-info">
+        <div class="hist-name">${h.icon} ${h.style}</div>
+        <div class="hist-time">${h.time}</div>
+        <button class="hist-dl" onclick="dlFile('GIF')">⬇️ GIF yuklab olish</button>
+      </div>`;
+    g.appendChild(d);
+  });
+}
+
+// ─── DOWNLOAD ───
+function dlFile(fmt) {
+  if (!hasImage) { toast('⚠️ Avval animatsiya yarating!'); return; }
+  const msgs = {
+    GIF:'🎞️ GIF fayli tayyor!', WEBP:'📱 WEBP Sticker tayyor!',
+    MP4:'🎥 MP4 video tayyor!', TGS:'✈️ Telegram Sticker tayyor!',
+    WA:'💬 WhatsApp Sticker tayyor!', PNG:'🎮 Discord Emoji tayyor!',
+  };
+  toast(msgs[fmt] || '✅ Fayl tayyor!');
+}
+
+// ─── PROMPT ENHANCE ───
+function enhancePrompt() {
+  const t   = document.getElementById('promptTxt');
+  const val = t.value.trim();
+  if (!val) { toast('⚠️ Avval prompt kiriting'); return; }
+  t.value = val + ', yumshoq harakat, professional animatsiya, seamless loop';
+  toast('✨ Prompt yaxshilandi!');
+}
+
+// ─── TOAST ───
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 2600);
+}
+</script>
+</body>
+</html>
